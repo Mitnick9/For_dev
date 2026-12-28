@@ -2,19 +2,18 @@
 
 دفتر معرفة عربي باتجاه RTL لتجميع ملاحظاتك التقنية محليًا، مع بحث وفلاتر وتصنيفات ووسوم ومحرر Markdown ومعاينة مباشرة ونسخ للكود.
 
-## التشغيل
+## التشغيل والاختبارات
 
 ```bash
 corepack pnpm install
 corepack pnpm dev
-```
-
-افتح عنوان Vite المحلي الذي يظهر في الطرفية. للبناء والتحقق من الاختبارات:
-
-```bash
 corepack pnpm test
 corepack pnpm build
 ```
+
+## GitHub Pages
+
+العنوان العام للمشروع هو <https://mitnick9.github.io/For_dev/>. لإنشاء ملفات النشر شغّل `corepack pnpm build:pages`؛ يخرج الأمر نسخة Vite المبنية بمسارات صحيحة تحت `/For_dev/` ثم يجهز الملفات في `docs/`. يجب أن يكون مصدر GitHub Pages مضبوطًا على فرع `main` ومجلد `/docs`.
 
 ## البيانات والخصوصية
 

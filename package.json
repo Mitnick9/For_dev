@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
+    "build:pages": "vite build --base=/For_dev/ --outDir=dist && node scripts/copy-pages.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "test": "node --test src/vault.test.js"
   },
