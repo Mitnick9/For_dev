@@ -25,6 +25,21 @@ export function getSummary(markdown = '') {
   return text.length > 126 ? `${text.slice(0, 126).trim()}…` : text;
 }
 
+export function inferNoteTitle(content = '') {
+  const firstLine = String(content).split(/\r?\n/).map((line) => line.trim())
+    .find((line) => line && !line.startsWith('```') && !/^---+$/.test(line));
+  if (!firstLine) return 'مقتطف برمجي';
+  const title = firstLine
+    .replace(/^#{1,6}\s*/, '')
+    .replace(/^>\s*/, '')
+    .replace(/^[-*+]\s+/, '')
+    .replace(/^\d+[.)]\s+/, '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[*_~]/g, '')
+    .trim();
+  return title.slice(0, 100) || 'مقتطف جديد';
+}
+
 export function filterVaultNotes(notes, { category = 'all', status = 'all', tag = '', query = '', categoryLabels = {} } = {}) {
   const term = query.trim().toLocaleLowerCase('ar');
   return notes

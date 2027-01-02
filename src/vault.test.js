@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectTags, filterVaultNotes, getSummary, normalizeImportedNotes, textFromTree } from './vault.js';
+import { collectTags, filterVaultNotes, getSummary, inferNoteTitle, normalizeImportedNotes, textFromTree } from './vault.js';
 
 const notes = [
   { id: 'older', title: 'Nmap basics', category: 'networks', status: 'mastered', tags: ['Nmap', 'Linux'], content: 'Scan ports', updatedAt: '2026-01-01T00:00:00Z' },
@@ -23,6 +23,13 @@ test('getSummary removes Markdown markers and trims long excerpts', () => {
   const summary = getSummary(`الفكرة ${'مفيدة '.repeat(40)}`);
   assert.equal(summary.length, 127);
   assert.equal(summary.endsWith('…'), true);
+});
+
+test('inferNoteTitle creates a readable title from pasted Markdown or plain text', () => {
+  assert.equal(inferNoteTitle('\n## **ملاحظة عن `Nmap`**\n\nالتفاصيل'), 'ملاحظة عن Nmap');
+  assert.equal(inferNoteTitle('  نص عادي طويل\nتكملة'), 'نص عادي طويل');
+  assert.equal(inferNoteTitle('```bash\nls -la\n```'), 'ls -la');
+  assert.equal(inferNoteTitle('   '), 'مقتطف برمجي');
 });
 
 test('textFromTree extracts source text nested in syntax-highlighted spans', () => {

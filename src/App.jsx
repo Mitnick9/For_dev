@@ -6,7 +6,7 @@ import {
   Network, Pencil, Plus, Search, Shield, SlidersHorizontal, Sparkles,
   Terminal, X, Zap,
 } from 'lucide-react';
-import { collectTags, filterVaultNotes, getSummary, normalizeImportedNotes } from './vault.js';
+import { collectTags, filterVaultNotes, getSummary, inferNoteTitle, normalizeImportedNotes } from './vault.js';
 
 const STORAGE_KEY = 'mrsnow-knowledge-vault-v1';
 const RichMarkdown = lazy(() => import('./RichMarkdown.jsx'));
@@ -193,14 +193,17 @@ function NoteEditor({ note, onClose, onSave }) {
     : { id: makeId(), title: '', category: 'cyber', status: 'learning', tags: [], tagsText: '', content: '', createdAt: new Date().toISOString() });
   const [tab, setTab] = useState('write');
   const titleRef = useRef(null);
+  const contentRef = useRef(null);
 
-  useEffect(() => { titleRef.current?.focus(); }, []);
+  useEffect(() => { (note ? titleRef : contentRef).current?.focus(); }, []);
 
   function update(field, value) { setForm((current) => ({ ...current, [field]: value })); }
   function submit(event) {
     event.preventDefault();
-    const title = form.title.trim();
-    if (!title) { titleRef.current?.focus(); return; }
+    const typedTitle = form.title.trim();
+    const content = form.content.trim();
+    if (!typedTitle && !content) { contentRef.current?.focus(); return; }
+    const title = typedTitle || inferNoteTitle(content);
     const tags = [...new Set(form.tagsText.split(/[،,\n]+/).map((tag) => tag.trim().replace(/^#/, '')).filter(Boolean))];
     onSave({
       id: form.id, title, category: form.category, status: form.status, tags,
@@ -217,18 +220,18 @@ function NoteEditor({ note, onClose, onSave }) {
         </header>
         <form onSubmit={submit}>
           <div className="editor-meta">
-            <label className="field title-field"><span>العنوان</span><input ref={titleRef} value={form.title} onChange={(event) => update('title', event.target.value)} placeholder="مثال: أساسيات فحص الشبكات" maxLength={100} required /></label>
+            <label className="field title-field"><span>العنوان <small>اختياري — يُستخرج من أول سطر إذا تركته فارغًا</small></span><input ref={titleRef} value={form.title} onChange={(event) => update('title', event.target.value)} placeholder="مثال: أساسيات فحص الشبكات" maxLength={100} /></label>
             <label className="field"><span>التصنيف</span><span className="select-wrap"><select value={form.category} onChange={(event) => update('category', event.target.value)}>{CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}</select><ChevronDown size={15} /></span></label>
             <label className="field"><span>الحالة</span><span className="select-wrap"><select value={form.status} onChange={(event) => update('status', event.target.value)}>{STATUSES.map((status) => <option key={status.id} value={status.id}>{status.label}</option>)}</select><ChevronDown size={15} /></span></label>
             <label className="field tags-field"><span>الوسوم <small>افصل بينها بفاصلة</small></span><div className="input-with-icon"><Hash size={15} /><input value={form.tagsText} onChange={(event) => update('tagsText', event.target.value)} placeholder="Linux, Nmap, Networking" /></div></label>
           </div>
-          <div className="editor-content-label"><span>المحتوى <small>يدعم Markdown</small></span><span className="editor-shortcut">Ctrl + Enter للحفظ</span></div>
+          <div className="editor-content-label"><span>المحتوى <small>اكتب أو الصق نصًا عاديًا أو Markdown</small></span><span className="editor-shortcut">Ctrl + Enter للحفظ</span></div>
           <div className="editor-tabs" role="tablist" aria-label="وضع التحرير">
             <button className={tab === 'write' ? 'active' : ''} type="button" onClick={() => setTab('write')}><Pencil size={14} />كتابة</button>
             <button className={tab === 'preview' ? 'active' : ''} type="button" onClick={() => setTab('preview')}><BookOpen size={14} />معاينة</button>
           </div>
           {tab === 'write'
-            ? <textarea className="markdown-input" value={form.content} onChange={(event) => update('content', event.target.value)} placeholder={'## الفكرة الرئيسية\n\nدوّن ما تعلمته هنا...\n\n```bash\nls -la\n```'} spellCheck="false" dir="auto" />
+            ? <textarea ref={contentRef} className="markdown-input" value={form.content} onChange={(event) => update('content', event.target.value)} placeholder={'الصق هنا النص الذي تريد الاحتفاظ به...\n\n## ويمكنك استخدام Markdown عند الحاجة\n\n```bash\nls -la\n```'} spellCheck="false" dir="auto" />
             : <div className="markdown-preview editor-preview"><MarkdownBody>{form.content || 'ستظهر المعاينة هنا بمجرد كتابة المحتوى.'}</MarkdownBody></div>}
           <footer className="dialog-actions">
             <button className="button button-quiet" type="button" onClick={onClose}>إلغاء</button>
@@ -386,7 +389,7 @@ export default function App() {
             <button className="button button-secondary backup-button" type="button" onClick={exportNotes} title="تصدير JSON" aria-label="تصدير JSON"><ArrowDownToLine size={16} /><span>تصدير</span></button>
             <button className="button button-secondary backup-button" type="button" onClick={() => importRef.current?.click()} title="استيراد JSON" aria-label="استيراد JSON"><ArrowUpFromLine size={16} /><span>استيراد</span></button>
             <input ref={importRef} className="visually-hidden" type="file" accept=".json,application/json" onChange={importNotes} />
-            <button className="button button-primary add-button" type="button" onClick={() => setModal({ type: 'editor', note: null })}><Plus size={17} /><span>ملاحظة جديدة</span></button>
+            <button className="button button-primary add-button" type="button" title="اكتب أو الصق نصًا جديدًا" aria-label="إضافة نص أو ملاحظة" onClick={() => setModal({ type: 'editor', note: null })}><Plus size={17} /><span>أضف نصًا</span></button>
           </div>
         </div>
       </header>
